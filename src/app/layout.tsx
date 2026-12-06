@@ -1,30 +1,40 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { getSettings } from "@/lib/data";
 import "./globals.css";
-import { CartProvider } from "@/context/CartContext";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
-import CartDrawer from "@/components/CartDrawer";
-import AmbientSoundscape from "@/components/AmbientSoundscape";
 
-export const metadata: Metadata = {
-  title: "A-NOCHD — WINTER 001 // AFTER DARK",
-  description: "THE CITY SLEEPS. WE STAY AWAKE. Underground luxury streetwear fashion collection inspired by the city after dark.",
-  keywords: ["streetwear", "A-NOCHD", "underground fashion", "dark streetwear", "Winter 001", "After Dark"],
+export const dynamic = "force-dynamic";
+
+export const viewport: Viewport = {
+  themeColor: "#0A0A0A",
+  colorScheme: "dark",
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  let s;
+  try {
+    s = await getSettings();
+  } catch {
+    return { title: "NØCHD™" };
+  }
+  return {
+    title: { default: s.seo_title, template: `%s — ${s.brand_name}` },
+    description: s.seo_description,
+    openGraph: {
+      title: s.seo_title,
+      description: s.seo_description,
+      siteName: s.brand_name,
+      type: "website",
+      images: s.hero_image ? [s.hero_image] : undefined,
+    },
+    icons: s.favicon_url ? { icon: s.favicon_url } : undefined,
+  };
+}
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark scroll-smooth">
-      <body className="bg-black text-zinc-100 antialiased selection:bg-white selection:text-black font-sans min-h-screen flex flex-col justify-between overflow-x-hidden">
-        <CartProvider>
-          <AmbientSoundscape />
-          <Header />
-          <CartDrawer />
-          <main className="flex-1">{children}</main>
-          <Footer />
-        </CartProvider>
-      </body>
+    <html lang="en">
+      <body className="min-h-screen bg-ink text-bone antialiased">{children}</body>
     </html>
   );
 }

@@ -1,20 +1,20 @@
-import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { newsletterSubscriptions } from "@/db/schema";
+import { subscribers } from "@/db/schema";
 
-export async function POST(request: Request) {
+export const dynamic = "force-dynamic";
+
+export async function POST(req: Request) {
+  let body: { email?: unknown; website?: unknown };
   try {
-    const { email } = await request.json();
-    if (!email || !email.includes("@")) {
-      return NextResponse.json({ success: false, error: "Invalid email" }, { status: 400 });
-    }
-
-    await db.insert(newsletterSubscriptions).values({ email }).catch(() => {
-      // Ignore duplicates
-    });
-
-    return NextResponse.json({ success: true, message: "Subscribed to Nocturnal Dispatch." });
-  } catch (err) {
-    return NextResponse.json({ success: false, error: String(err) }, { status: 500 });
+    body = await req.json();
+  } catch {
+    return Response.json({ error: "Invalid request." }, { status: 400 });
   }
+  if (typeof body.website === "string" && body.website) return Response.json({ ok: true });
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    return Response.json({ error: "Enter a valid email address." }, { status: 422 });
+  }
+  await db.insert(subscribers).values({ email }).onConflictDoNothing();
+  return Response.json({ ok: true });
 }
